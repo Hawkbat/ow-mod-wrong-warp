@@ -31,6 +31,18 @@ namespace WrongWarp.Components
 
         MissingExhibit missingExhibit;
         EyeExhibitState quantumState;
+        Sector sector;
+
+        protected void Awake()
+        {
+            sector = GetComponentInParent<Sector>();
+            sector.OnSectorOccupantsUpdated.AddListener(OnSectorOccupantsUpdated);
+        }
+
+        private void OnSectorOccupantsUpdated()
+        {
+            CheckEnabled();
+        }
 
         public void ApplyConfig(HoloPlanetConfig config)
         {
@@ -58,6 +70,19 @@ namespace WrongWarp.Components
                 originalColor = mat.color;
             }
 
+            CheckEnabled();
+        }
+
+        void CheckEnabled()
+        {
+            if (sector)
+            {
+                enabled = sector.ContainsAnyOccupants(DynamicOccupant.Player | DynamicOccupant.Probe);
+            }
+            if (!enabled && renderer)
+            {
+                renderer.enabled = false;
+            }
         }
 
         public void LateUpdate()
@@ -73,7 +98,7 @@ namespace WrongWarp.Components
 
             if (renderer && mat)
             {
-                renderer.enabled = true;
+                renderer.enabled = enabled;
                 mat.color = originalColor;
 
                 mat.SetVector("_ObjectNormal", transform.parent.up);
